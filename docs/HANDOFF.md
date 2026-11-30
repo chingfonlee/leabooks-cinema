@@ -8,11 +8,11 @@
 - **主力專案**：`leabooks-cinema`（網頁版與 Android TV / 互動白板離線 APK 共用同一套程式碼）
 - **GitHub Repo**：https://github.com/chingfonlee/leabooks-cinema （分支：`main`）
 - **正式網頁版**：https://leabooks-cinema.pages.dev （Cloudflare Pages，push 到 `main` 會自動建置部署）
-- **最新 GitHub Release**：`v1.0.1` — https://github.com/chingfonlee/leabooks-cinema/releases/tag/v1.0.1
-- **最新 APK 下載**：https://github.com/chingfonlee/leabooks-cinema/releases/download/v1.0.1/LeaBooks-Cinema-debug.apk
+- **最新 GitHub Release**：`v1.0.2` — https://github.com/chingfonlee/leabooks-cinema/releases/tag/v1.0.2
+- **最新 APK 下載**：https://github.com/chingfonlee/leabooks-cinema/releases/download/v1.0.2/LeaBooks-Cinema-debug.apk
 - **本機 APK 路徑**：`C:\Users\user\claudecode\leabooks-cinema\release\LeaBooks-Cinema-debug.apk`
-  - 檔案大小：`54.45 MB`
-  - SHA-256：`D26EA5761B55E7D5EF8305380626554AA92BB2E58552F7E4F5F43DA055A5796E`
+  - 檔案大小：`27.06 MB`
+  - SHA-256：`F4EF42D179F3AE83291C7E0CFE026B9221E0386EC3EB5410DCE73B1B6AD68B57`
   - 備註：`release/*.apk` 已列入 `.gitignore`，不隨 `git push` 上傳，改由 GitHub Releases 分發。
 
 > 關於舊專案 `C:\Users\user\claudecode\lea-book-TV`（`chingfonlee/leabooks-apk`）的完整差異請見 [PROJECT-COMPARISON.md](./PROJECT-COMPARISON.md)。後續維護皆以 **`leabooks-cinema`** 為主。
@@ -22,14 +22,8 @@
 ## 2. 目前內容清點
 
 - **繪本數量**：11 本三語繪本（繁中 `zh`／英文 `en`／捷克文 `cs`，來源於 `..\LeaQRbook`）
-- **共用背景音樂（BGM）**：1 首（`public/books/_shared/`）
-- **繪本專屬主題曲（6 首）**：放於本機 `music/songs/*.mp3`，匯入後位於 `public/books/_songs/<slug>.mp3`，閱讀頁可於上方自由切換「主題曲／背景音樂」：
-  1. `如果.mp3` → `if-normals-story`（178.68s）
-  2. `我愛的人我愛的歌.mp3` → `the-people-i-love-the-songs-i-love`（210.72s）
-  3. `蹦蹦跳跳的我.mp3` → `bouncing-jumping-me`（162.96s）
-  4. `親愛的小楊桃.mp3` → `dear-xiao-yangtao`（259.96s）
-  5. `像魚一樣跳躍.mp3` → `leap-like-a-fish`（190.96s）
-  6. `想回去的地方 不叫家.mp3` → `the-place-i-want-to-go-back-to-isnt-called-home`（248.08s）
+- **背景音樂（BGM）與配速**：全部 11 本繪本統一使用共用背景音樂（`public/books/_shared/`）搭配**文字智慧配速**（第 1–2 頁固定 5 秒，第 3 頁起依字數 5～35 秒）。
+- **主題曲規劃**：原本 6 首主題曲已移出閱讀器與 APK（原始 `.mp3` 保留於本機 `music/songs/`，後續改以 MV 形式呈現）。
 
 ---
 

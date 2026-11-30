@@ -4,7 +4,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Home,
-  MicVocal,
   SkipForward,
   Volume1,
   Volume2,
@@ -20,7 +19,7 @@ import type {
 } from "../types";
 import {
   buildSubtitleSegments,
-  computeBookPageDurationsSec,
+  computeSmartPageDurationSec,
   getSegmentIndexAtTime,
 } from "../utils/subtitles";
 import { findNextFocusable, focusElementForTv } from "../utils/tvNavigation";
@@ -55,9 +54,6 @@ export function BookReader({
   const [bookIdx, setBookIdx] = useState(initialBookIndex);
   const [pageIdx, setPageIdx] = useState(0);
   const [isAutoPlaying, setIsAutoPlaying] = useState(initialAutoplay);
-  // Entry 1/2 (reading, initialAutoplay=false) -> BGM; Entry 3/4 (play/playlist, initialAutoplay=true) -> vocal theme song if available
-  const [preferThemeSong, setPreferThemeSong] = useState(initialAutoplay);
-  const [runtimeSongDurationSec, setRuntimeSongDurationSec] = useState<number | null>(null);
   const [elapsedMs, setElapsedMs] = useState(0);
   const [manualSegIdx, setManualSegIdx] = useState(0);
   const [controlsVisible, setControlsVisible] = useState(false);
@@ -69,7 +65,6 @@ export function BookReader({
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const topBarRef = useRef<HTMLDivElement | null>(null);
-  const songToggleBtnRef = useRef<HTMLButtonElement | null>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const lastActivityRef = useRef<number>(Date.now());
   const controlsTimerRef = useRef<number | null>(null);
@@ -78,26 +73,11 @@ export function BookReader({
   const strings = UI_STRINGS[lang];
   const currentBook = playlist[bookIdx] ?? playlist[0];
   const currentPage = currentBook.pages[pageIdx] ?? currentBook.pages[0];
-
-  const hasThemeSong = Boolean(currentBook.themeSongSrc);
-  const isUsingThemeSong = hasThemeSong && preferThemeSong;
-  const activeAudioSrc = isUsingThemeSong
-    ? currentBook.themeSongSrc
-    : currentBook.musicSrc;
-
-  const effectiveSongDurationSec = isUsingThemeSong
-    ? (currentBook.themeSongDurationSec ?? runtimeSongDurationSec)
-    : null;
-
-  const bookPageDurationsSec = useMemo(
-    () =>
-      computeBookPageDurationsSec(currentBook, lang, effectiveSongDurationSec),
-    [currentBook, lang, effectiveSongDurationSec],
-  );
+  const activeAudioSrc = currentBook.musicSrc;
 
   const currentPageDurationSec =
     settings.pageDurationSec === 0
-      ? (bookPageDurationsSec[pageIdx] ?? 5)
+      ? computeSmartPageDurationSec(currentPage.text[lang], pageIdx, lang)
       : pageIdx < 2
         ? 5
         : settings.pageDurationSec;
@@ -128,10 +108,6 @@ export function BookReader({
       img.src = nextPage.image;
     }
   }, [currentBook, pageIdx]);
-
-  useEffect(() => {
-    setRuntimeSongDurationSec(null);
-  }, [activeAudioSrc]);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -328,11 +304,9 @@ export function BookReader({
         noteUserInteraction(false);
         showControlsTemporarily();
         window.requestAnimationFrame(() => {
-          const target =
-            songToggleBtnRef.current ??
-            (topBarRef.current
-              ? findNextFocusable(topBarRef.current, null, "right")
-              : null);
+          const target = topBarRef.current
+            ? findNextFocusable(topBarRef.current, null, "right")
+            : null;
           focusElementForTv(target);
         });
       } else if (e.key === "Escape") {
@@ -411,12 +385,6 @@ export function BookReader({
           src={activeAudioSrc}
           loop
           preload="auto"
-          onLoadedMetadata={(e) => {
-            const d = e.currentTarget.duration;
-            if (Number.isFinite(d) && d > 0) {
-              setRuntimeSongDurationSec(d);
-            }
-          }}
         />
       )}
 
@@ -458,27 +426,6 @@ export function BookReader({
             <button className="reader-pill-btn" onClick={goToNextBook}>
               <SkipForward size={18} />
               {strings.nextBook} ({bookIdx + 1}/{playlist.length})
-            </button>
-          )}
-          {hasThemeSong && (
-            <button
-              ref={songToggleBtnRef}
-              type="button"
-              className={`reader-icon-pill-btn ${isUsingThemeSong ? "active" : ""}`}
-              aria-label={
-                isUsingThemeSong ? strings.switchToBgm : strings.switchToThemeSong
-              }
-              title={
-                isUsingThemeSong ? strings.switchToBgm : strings.switchToThemeSong
-              }
-              aria-pressed={isUsingThemeSong}
-              onClick={(e) => {
-                e.stopPropagation();
-                setPreferThemeSong((prev) => !prev);
-                showControlsTemporarily();
-              }}
-            >
-              <MicVocal size={19} />
             </button>
           )}
 
