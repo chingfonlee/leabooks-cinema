@@ -261,7 +261,17 @@ public class LocalVideoHttpServer {
         }
 
         if (start > 0) {
-            fis.getChannel().position(start);
+            try {
+                fis.getChannel().position(start);
+            } catch (IOException seekErr) {
+                // Fallback for non-seekable SAF document providers on Android 8 Oreo
+                long skippedTotal = 0;
+                while (skippedTotal < start) {
+                    long s = fis.skip(start - skippedTotal);
+                    if (s <= 0) break;
+                    skippedTotal += s;
+                }
+            }
         }
         byte[] buffer = new byte[64 * 1024];
         long remaining = contentLength;

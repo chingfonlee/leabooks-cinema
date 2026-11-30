@@ -38,6 +38,8 @@ export function VideoPlayer({
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [controlsVisible, setControlsVisible] = useState(true);
+  const [errorDetail, setErrorDetail] = useState<string | null>(null);
+  const [reloadNonce, setReloadNonce] = useState(0);
 
   const rootRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -63,13 +65,22 @@ export function VideoPlayer({
   }, [index, showControlsBriefly]);
 
   useEffect(() => {
+    setErrorDetail(null);
     const el = videoRef.current;
     if (!el) return;
     el.currentTime = 0;
     el.play()
       .then(() => setPlaying(true))
-      .catch(() => setPlaying(false));
-  }, [currentVideo?.playUrl]);
+      .catch((err) => {
+        setPlaying(false);
+        // Autoplay policy or play() rejection — show hint only if video has not errored
+        if (err && err.name && err.name !== "AbortError") {
+          setErrorDetail(
+            `play() 被系統拒絕或失敗：${err.name}${err.message ? ` (${err.message})` : ""}`,
+          );
+        }
+      });
+  }, [currentVideo?.playUrl, reloadNonce]);
 
   const togglePlay = useCallback(() => {
     const el = videoRef.current;
@@ -186,16 +197,67 @@ export function VideoPlayer({
   return (
     <div ref={rootRef} className="video-player-root" onClick={showControlsBriefly}>
       <video
+        key={`${currentVideo.playUrl}-${reloadNonce}`}
         ref={videoRef}
         className="video-element"
         src={currentVideo.playUrl}
         muted={muted}
         playsInline
         autoPlay
+        onCanPlay={() => setErrorDetail(null)}
+        onPlaying={() => {
+          setPlaying(true);
+          setErrorDetail(null);
+        }}
         onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
+        onError={(e) => {
+          const el = e.currentTarget;
+          const err = el.error;
+          const codeMap: Record<number, string> = {
+            1: "MEDIA_ERR_ABORTED (播放被中斷)",
+            2: "MEDIA_ERR_NETWORK (本機串流讀取失敗/連線中斷)",
+            3: "MEDIA_ERR_DECODE (影片解碼失敗：常見於 60fps / Profile 過高 / 音訊或封面軌不相容)",
+            4: "MEDIA_ERR_SRC_NOT_SUPPORTED (不支援的影片格式或無法開啟檔案)",
+          };
+          const code = err?.code ?? 0;
+          const label = codeMap[code] ?? `未知錯誤 (code=${code})`;
+          const msg = err?.message ? `\n訊息：${err.message}` : "";
+          setPlaying(false);
+          setControlsVisible(true);
+          setErrorDetail(
+            `錯誤碼 ${code}：${label}${msg}\n檔名：${currentVideo.fileName}（${(currentVideo.sizeBytes / 1024 / 1024).toFixed(1)} MB / ${currentVideo.mimeType}）\nnetworkState=${el.networkState}, readyState=${el.readyState}`,
+          );
+        }}
         onEnded={goNext}
       />
+
+      {errorDetail && (
+        <div
+          className="video-error-overlay"
+          onClick={(e) => e.stopPropagation()}
+          role="alert"
+        >
+          <div className="video-error-card">
+            <h3>影片無法播放（診斷資訊）</h3>
+            <pre className="video-error-detail">{errorDetail}</pre>
+            <div className="video-error-actions">
+              <button
+                className="reader-pill-btn active"
+                onClick={() => {
+                  setErrorDetail(null);
+                  setReloadNonce((n) => n + 1);
+                }}
+              >
+                重新嘗試播放
+              </button>
+              <button className="reader-pill-btn" onClick={onExit}>
+                返回影片列表
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div
         className={`reader-top-bar ${controlsVisible ? "" : "hidden"}`}

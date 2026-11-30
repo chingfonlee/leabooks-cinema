@@ -88,6 +88,7 @@ public class MainActivity extends BridgeActivity {
     private void ensureWebViewFocus() {
         if (getBridge() != null && getBridge().getWebView() != null) {
             WebView webView = getBridge().getWebView();
+            webView.getSettings().setMediaPlaybackRequiresUserGesture(false);
             webView.setFocusable(true);
             webView.setFocusableInTouchMode(true);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
