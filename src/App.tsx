@@ -5,6 +5,7 @@ import {
   isNativeAndroid,
   listLocalVideos,
   pickLocalVideoFolder,
+  useInternalVideoFolder,
 } from "./plugins/localVideoLibrary";
 import { AutoplayModal } from "./components/AutoplayModal";
 import { BookReader } from "./components/BookReader";
@@ -178,6 +179,19 @@ export function App() {
     }
   };
 
+  const handleUseInternalVideoFolder = async () => {
+    setVideoLoading(true);
+    try {
+      const res = await useInternalVideoFolder(settings.language);
+      setVideoFolderName(res.folderName);
+      setVideos(res.videos);
+    } catch {
+      // Permission denied or unavailable
+    } finally {
+      setVideoLoading(false);
+    }
+  };
+
   const handleOpenBook = (slug: string, autoplay: boolean) => {
     const book = getBookBySlug(slug);
     if (!book) return;
@@ -276,6 +290,7 @@ export function App() {
         onOpenAutoplayModal={() => setShowAutoplayModal(true)}
         onOpenSettings={() => setShowSettingsModal(true)}
         onPickVideoFolder={handlePickVideoFolder}
+        onUseInternalVideoFolder={handleUseInternalVideoFolder}
         onRescanVideos={loadVideosFromDisk}
         onPlayLocalVideo={(idx) => setView({ mode: "localVideo", initialIndex: idx })}
         onPlayYouTubeVideo={(video) => setView({ mode: "youtubeVideo", video })}

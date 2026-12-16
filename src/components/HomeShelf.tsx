@@ -3,6 +3,7 @@ import {
   BookOpen,
   Film,
   FolderOpen,
+  HardDrive,
   LayoutGrid,
   Play,
   RefreshCw,
@@ -43,6 +44,7 @@ interface HomeShelfProps {
   onOpenAutoplayModal: () => void;
   onOpenSettings: () => void;
   onPickVideoFolder: () => void;
+  onUseInternalVideoFolder: () => void;
   onRescanVideos: () => void;
   onPlayLocalVideo: (index: number) => void;
   onPlayYouTubeVideo: (video: YouTubeVideoItem) => void;
@@ -68,6 +70,7 @@ export function HomeShelf({
   onOpenAutoplayModal,
   onOpenSettings,
   onPickVideoFolder,
+  onUseInternalVideoFolder,
   onRescanVideos,
   onPlayLocalVideo,
   onPlayYouTubeVideo,
@@ -223,6 +226,14 @@ export function HomeShelf({
                 )}
                 <button
                   className="action-btn"
+                  onClick={onUseInternalVideoFolder}
+                  disabled={videoLoading}
+                >
+                  <HardDrive size={20} />
+                  {strings.useInternalFolder}
+                </button>
+                <button
+                  className="action-btn"
                   onClick={onPickVideoFolder}
                   disabled={videoLoading}
                 >
@@ -241,14 +252,24 @@ export function HomeShelf({
                     : strings.emptyVideoTitleNoFolder}
                 </h2>
                 <p>{strings.emptyVideoDesc}</p>
-                <button
-                  className="action-btn primary"
-                  onClick={onPickVideoFolder}
-                  disabled={videoLoading}
-                >
-                  <FolderOpen size={22} />
-                  {videoLoading ? strings.loading : strings.pickFolder}
-                </button>
+                <div style={{ display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "center" }}>
+                  <button
+                    className="action-btn primary"
+                    onClick={onUseInternalVideoFolder}
+                    disabled={videoLoading}
+                  >
+                    <HardDrive size={22} />
+                    {videoLoading ? strings.loading : strings.useInternalFolder}
+                  </button>
+                  <button
+                    className="action-btn"
+                    onClick={onPickVideoFolder}
+                    disabled={videoLoading}
+                  >
+                    <FolderOpen size={22} />
+                    {videoLoading ? strings.loading : strings.pickFolder}
+                  </button>
+                </div>
               </div>
             ) : (
               <div className="book-grid">

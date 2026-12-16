@@ -19,6 +19,7 @@ interface NativeListResult {
 interface LocalVideoLibraryPlugin {
   getSavedFolder(): Promise<{ hasFolder: boolean; folderName: string }>;
   pickVideoFolder(): Promise<NativeListResult>;
+  useInternalMoviesFolder(): Promise<NativeListResult>;
   listVideos(): Promise<NativeListResult>;
 }
 
@@ -68,6 +69,22 @@ export async function listLocalVideos(lang: LanguageCode): Promise<{
     folderName: webFallbackFolderName,
     videos: webFallbackEntries.map((e) => toVideoItem(e, lang)),
   };
+}
+
+export async function useInternalVideoFolder(lang: LanguageCode): Promise<{
+  hasFolder: boolean;
+  folderName: string;
+  videos: LocalVideoItem[];
+}> {
+  if (isNativeAndroid()) {
+    const res = await NativeLocalVideoLibrary.useInternalMoviesFolder();
+    return {
+      hasFolder: res.hasFolder,
+      folderName: res.folderName,
+      videos: res.videos.map((e) => toVideoItem(e, lang)),
+    };
+  }
+  return pickLocalVideoFolder(lang);
 }
 
 export async function pickLocalVideoFolder(lang: LanguageCode): Promise<{

@@ -60,6 +60,7 @@ export interface UiStrings {
   rescan: string;
   changeFolder: string;
   pickFolder: string;
+  useInternalFolder: string;
   loading: string;
   emptyVideoTitleNoFolder: string;
   emptyVideoTitleEmpty: string;
@@ -123,6 +124,7 @@ export const UI_STRINGS: Record<LanguageCode, UiStrings> = {
     rescan: "重新掃描",
     changeFolder: "更換資料夾",
     pickFolder: "選擇影片資料夾",
+    useInternalFolder: "讀取電視本機空間",
     loading: "讀取中...",
     emptyVideoTitleNoFolder: "尚未連結本機影片資料夾",
     emptyVideoTitleEmpty: "此資料夾目前找不到影片檔",
@@ -186,6 +188,7 @@ export const UI_STRINGS: Record<LanguageCode, UiStrings> = {
     rescan: "Rescan",
     changeFolder: "Change Folder",
     pickFolder: "Select Video Folder",
+    useInternalFolder: "TV Internal Storage",
     loading: "Loading...",
     emptyVideoTitleNoFolder: "No Local Video Folder Linked",
     emptyVideoTitleEmpty: "No Video Files Found",
@@ -249,6 +252,7 @@ export const UI_STRINGS: Record<LanguageCode, UiStrings> = {
     rescan: "Obnovit",
     changeFolder: "Změnit složku",
     pickFolder: "Vybrat složku videí",
+    useInternalFolder: "Interní úložiště TV",
     loading: "Načítání...",
     emptyVideoTitleNoFolder: "Složka videí není připojena",
     emptyVideoTitleEmpty: "Žádná videa nenalezena",

@@ -9,6 +9,7 @@ import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
+import android.provider.DocumentsContract;
 import androidx.activity.result.ActivityResult;
 import androidx.documentfile.provider.DocumentFile;
 import com.getcapacitor.JSArray;
@@ -92,6 +93,16 @@ public class LocalVideoLibraryPlugin extends Plugin {
                 | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
                 | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION
         );
+        // Reveal TV internal storage root in Android 8 Oreo / TV DocumentsUI
+        intent.putExtra("android.content.extra.SHOW_ADVANCED", true);
+        intent.putExtra("android.provider.extra.SHOW_ADVANCED", true);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Uri initialUri = DocumentsContract.buildDocumentUri(
+                "com.android.externalstorage.documents",
+                "primary:Movies"
+            );
+            intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, initialUri);
+        }
         try {
             startActivityForResult(call, intent, "handleFolderPicked");
         } catch (ActivityNotFoundException e) {
@@ -102,6 +113,12 @@ public class LocalVideoLibraryPlugin extends Plugin {
                 call.reject("No folder picker available on this device");
             }
         }
+    }
+
+    @PluginMethod
+    public void useInternalMoviesFolder(PluginCall call) {
+        clearSavedTreeUri();
+        requestLegacyStorageAndList(call);
     }
 
     private void requestLegacyStorageAndList(PluginCall call) {
@@ -186,12 +203,17 @@ public class LocalVideoLibraryPlugin extends Plugin {
             return;
         }
 
-        File[] children = dir.listFiles();
         List<File> videoFiles = new ArrayList<>();
-        if (children != null) {
-            for (File f : children) {
-                if (f != null && f.isFile() && isSupportedVideoName(f.getName())) {
-                    videoFiles.add(f);
+        collectVideoFiles(dir, videoFiles, 2);
+        String displayLabel = "本機/" + dir.getName();
+
+        // If Movies/ is empty, also check Download/ on TV internal storage
+        if (videoFiles.isEmpty()) {
+            File downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+            if (downloads != null && downloads.exists() && downloads.canRead()) {
+                collectVideoFiles(downloads, videoFiles, 2);
+                if (!videoFiles.isEmpty()) {
+                    displayLabel = "本機/Download";
                 }
             }
         }
@@ -218,9 +240,23 @@ public class LocalVideoLibraryPlugin extends Plugin {
 
         JSObject ret = new JSObject();
         ret.put("hasFolder", true);
-        ret.put("folderName", "Movies/" + dir.getName());
+        ret.put("folderName", displayLabel);
         ret.put("videos", videosArray);
         call.resolve(ret);
+    }
+
+    private void collectVideoFiles(File dir, List<File> out, int maxDepth) {
+        if (dir == null || !dir.exists() || !dir.canRead() || maxDepth < 0) return;
+        File[] children = dir.listFiles();
+        if (children == null) return;
+        for (File f : children) {
+            if (f == null) continue;
+            if (f.isFile() && isSupportedVideoName(f.getName())) {
+                out.add(f);
+            } else if (f.isDirectory() && maxDepth > 0 && !f.getName().startsWith(".")) {
+                collectVideoFiles(f, out, maxDepth - 1);
+            }
+        }
     }
 
     private File resolveLegacyDirectory() {
@@ -312,6 +348,11 @@ public class LocalVideoLibraryPlugin extends Plugin {
     private void saveTreeUri(Uri uri) {
         SharedPreferences prefs = getContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         prefs.edit().putString(KEY_TREE_URI, uri.toString()).apply();
+    }
+
+    private void clearSavedTreeUri() {
+        SharedPreferences prefs = getContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        prefs.edit().remove(KEY_TREE_URI).apply();
     }
 
     private Uri loadSavedTreeUri() {
